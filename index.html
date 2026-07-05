@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Portal - Vikrant University</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- AUTHENTICATION PANELS -->
+    <div id="authContainer" class="auth-container">
+        <!-- Sign In View -->
+        <div id="signinFormWrapper" class="auth-card">
+            <div class="auth-header">
+                <div class="logo-icon" style="margin: 0 auto;">VU</div>
+                <h2>Vikrant University</h2>
+                <p>Library Services Admin Portal</p>
+            </div>
+            <form id="signinForm">
+                <div class="form-group">
+                    <label for="signinUser">Admin Username / Email</label>
+                    <input type="text" id="signinUser" class="form-control" placeholder="e.g. admin" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="signinPass">Password</label>
+                    <input type="password" id="signinPass" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                    Sign In <i class="fas fa-sign-in-alt"></i>
+                </button>
+            </form>
+            <span class="auth-toggle-link" onclick="showSignUpView()">Create an Admin Account</span>
+        </div>
+
+        <!-- Sign Up View -->
+        <div id="signupFormWrapper" class="auth-card" style="display: none;">
+            <div class="auth-header">
+                <div class="logo-icon" style="margin: 0 auto;">VU</div>
+                <h2>Register Admin</h2>
+                <p>Create new library administration credentials</p>
+            </div>
+            <form id="signupForm">
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input type="text" id="signupName" class="form-control" placeholder="e.g. Mr. Rajesh Kumar" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupUser">Choose Username</label>
+                    <input type="text" id="signupUser" class="form-control" placeholder="e.g. rajesh_lib" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="signupPass">Secure Password</label>
+                    <input type="password" id="signupPass" class="form-control" placeholder="••••••••" required autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                    Register Account <i class="fas fa-user-plus"></i>
+                </button>
+            </form>
+            <span class="auth-toggle-link" onclick="showSignInView()">Already have an account? Sign In</span>
+        </div>
+    </div>
+
+    <!-- MAIN PORTAL CONTAINER -->
+    <div class="app-container" id="appContainer" style="display: none;">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo-icon">VU</div>
+                <div class="logo-text">
+                    <h1>Vikrant Univ.</h1>
+                    <span>Library Portal</span>
+                </div>
+            </div>
+            
+            <ul class="nav-links">
+                <li>
+                    <a class="nav-item active" data-tab="dashboard">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="students">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Students</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="books">
+                        <i class="fas fa-book"></i>
+                        <span>Book Inventory</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="borrowings">
+                        <i class="fas fa-book-reader"></i>
+                        <span>Borrow / Issue</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="clearance">
+                        <i class="fas fa-file-invoice"></i>
+                        <span>Exam No Dues</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="search">
+                        <i class="fas fa-search"></i>
+                        <span>Search Center</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-user">
+                    <div class="sidebar-footer-avatar" id="activeAdminAvatar">A</div>
+                    <div class="sidebar-footer-info">
+                        <h4 id="activeAdminName">Administrator</h4>
+                        <p>Vikrant University</p>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Log Out</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h2>Vikrant University Library</h2>
+                    <p>Academic portal. Managing student records, book issues, and HOD clearances.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="clearLocalStorageData()"><i class="fas fa-sync-alt"></i> Reset Data</button>
+                    <button class="btn btn-primary" onclick="openModal('borrowModal')"><i class="fas fa-plus"></i> Issue Book</button>
+                </div>
+            </header>
+
+            <!-- TAB: Dashboard -->
+            <section id="dashboard" class="tab-content active">
+                <div class="dashboard-grid">
+                    <div class="stat-card primary">
+                        <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statTotalStudents">0</h3>
+                            <p>Total Students</p>
+                        </div>
+                    </div>
+                    <div class="stat-card secondary">
+                        <div class="stat-icon"><i class="fas fa-book"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statTotalBooks">0</h3>
+                            <p>Books Inventory</p>
+                        </div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-icon"><i class="fas fa-book-reader"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statActiveBorrowings">0</h3>
+                            <p>Active Issues</p>
+                        </div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-icon"><i class="fas fa-user-shield"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statPendingApprovals">0</h3>
+                            <p>Pending Clearances</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-history" style="color: var(--color-primary-light);"></i> Active Issuing Log</h3>
+                        <button class="btn btn-secondary" onclick="document.querySelector('[data-tab=borrowings]').click()">View All Logs</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Student</th>
+                                    <th>Book Detail</th>
+                                    <th>Issue Date</th>
+                                    <th>Duration</th>
+                                    <th>Approval Status</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="borrowingsTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Students -->
+            <section id="students" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-user-graduate" style="color: var(--color-primary-light);"></i> Registered Students</h3>
+                        <button class="btn btn-primary" onclick="triggerAddStudent()"><i class="fas fa-plus"></i> Register Student</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Roll No</th>
+                                    <th>Course</th>
+                                    <th>Class</th>
+                                    <th>Department & HOD</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Books -->
+            <section id="books" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-book" style="color: var(--color-secondary);"></i> Book Inventory</h3>
+                        <button class="btn btn-primary" onclick="triggerAddBook()"><i class="fas fa-plus"></i> Add Book</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Serial No</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Department</th>
+                                    <th>Stock</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="booksTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Borrowings -->
+            <section id="borrowings" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-book-reader" style="color: var(--color-success);"></i> Transaction Logs</h3>
+                        <button class="btn btn-primary" onclick="openModal('borrowModal')"><i class="fas fa-plus"></i> Issue Book</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Student</th>
+                                    <th>Book Detail</th>
+                                    <th>Issue Date</th>
+                                    <th>Duration</th>
+                                    <th>Approval Status</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="borrowingsTableBodyFull">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Exam No Dues Clearance -->
+            <section id="clearance" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-file-invoice" style="color: var(--color-warning);"></i> Exam Time Library Clearance</h3>
+                        <button class="btn btn-success" onclick="updateAllClearanceStatuses(); renderClearanceList(); showToast('Clearance list refreshed', 'success')">
+                            <i class="fas fa-sync-alt"></i> Refresh clearances
+                        </button>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1.5rem;">
+                        Before sitting for university examinations, all students must obtain a <strong>No Dues Certificate</strong>. 
+                        If a student has outstanding borrowed books, library clearance will remain blocked. Once books are returned, clearances can be forwarded to HODs for signature.
+                    </p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Student Name</th>
+                                    <th>Department</th>
+                                    <th>Active Dues</th>
+                                    <th>HOD Signature Status</th>
+                                    <th>No Dues Status</th>
+                                    <th>Clearance Operations</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clearanceTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Search Center -->
+            <section id="search" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-search" style="color: var(--color-warning);"></i> Dynamic Search Hub</h3>
+                        <button class="btn btn-secondary" onclick="clearSearch()"><i class="fas fa-times-circle"></i> Clear Filters</button>
+                    </div>
+                    
+                    <div class="search-filters-grid">
+                        <div class="form-group">
+                            <label for="searchStudentName">Search Student Name</label>
+                            <div class="search-wrapper">
+                                <i class="fas fa-user-graduate"></i>
+                                <input type="text" id="searchStudentName" class="search-input" placeholder="e.g. Aarav Sharma...">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="searchBookSerial">Search Book Serial Number</label>
+                            <div class="search-wrapper">
+                                <i class="fas fa-key"></i>
+                                <input type="text" id="searchBookSerial" class="search-input" placeholder="e.g. BK-9021...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="searchIntroMessage" class="empty-state">
+                        <i class="fas fa-search-plus"></i>
+                        <h4>Awaiting Query Parameters</h4>
+                        <p>Type in a Student Name or Book Serial Number to search across all databases instantly.</p>
+                    </div>
+
+                    <!-- Search Results Section -->
+                    <div id="searchResultsSection" style="display: none;">
+                        <h4 style="margin-bottom: 1rem; color: var(--text-inverse); font-weight: 600;">Search Results</h4>
+                        
+                        <div style="margin-bottom: 2rem;">
+                            <h5 style="margin-bottom: 0.75rem; color: var(--color-primary-light); font-size: 0.95rem;">Matched Students</h5>
+                            <div id="searchStudentsResults" class="dashboard-grid">
+                                <!-- Injected dynamically -->
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 2rem;">
+                            <h5 style="margin-bottom: 0.75rem; color: var(--color-secondary); font-size: 0.95rem;">Matched Books</h5>
+                            <div id="searchBooksResults" class="dashboard-grid">
+                                <!-- Injected dynamically -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <h5 style="margin-bottom: 0.75rem; color: var(--color-success); font-size: 0.95rem;">Matched Borrowing logs</h5>
+                            <div class="table-responsive">
+                                <table style="background: rgba(255,255,255,0.01); border-radius: 12px; border: 1px solid var(--border-color);">
+                                    <thead>
+                                        <tr>
+                                            <th>Transaction ID</th>
+                                            <th>Student</th>
+                                            <th>Book Detail</th>
+                                            <th>Issue Date</th>
+                                            <th>Duration</th>
+                                            <th>Approval Status</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="searchTransactionsResults">
+                                        <!-- Injected dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL: Student Form -->
+    <div id="studentModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="studentModalTitle">Register New Student</h3>
+                <button class="modal-close" onclick="closeModal('studentModal')">&times;</button>
+            </div>
+            <form id="studentForm">
+                <input type="hidden" id="studentFormMode" value="add">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="studentId">Student Library ID (leave blank to auto-generate)</label>
+                        <input type="text" id="studentId" class="form-control" placeholder="e.g. S106">
+                    </div>
+                    <div class="form-group">
+                        <label for="studentName">Student Name *</label>
+                        <input type="text" id="studentName" class="form-control" required placeholder="e.g. Tanya Sen">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="studentRoll">Roll Number / Enrollment *</label>
+                            <input type="text" id="studentRoll" class="form-control" required placeholder="e.g. VU/2026/UG/102">
+                        </div>
+                        <div class="form-group">
+                            <label for="studentCourse">Course Type *</label>
+                            <select id="studentCourse" class="form-control" required>
+                                <option value="UG">UG Course</option>
+                                <option value="PG">PG Course</option>
+                                <option value="PhD">PhD Course</option>
+                                <option value="Diploma">Diploma</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="studentClass">Class / Year *</label>
+                            <input type="text" id="studentClass" class="form-control" required placeholder="e.g. B.Tech 4th Year">
+                        </div>
+                        <div class="form-group">
+                            <label for="studentDept">Department *</label>
+                            <select id="studentDept" class="form-control" required>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Data Science">Data Science</option>
+                                <option value="Artificial Intelligence">Artificial Intelligence</option>
+                                <option value="Mechanical Eng.">Mechanical Eng.</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Information Technology">Information Technology</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="studentHODPreview">Assigned HOD (Department Wise)</label>
+                        <input type="text" id="studentHODPreview" class="form-control" readonly style="opacity: 0.7; background: rgba(255,255,255,0.01);">
+                    </div>
+                    <div class="form-group">
+                        <label>College Name (Locked)</label>
+                        <input type="text" class="form-control" value="Vikrant University" readonly style="opacity: 0.6; background: rgba(255,255,255,0.01);">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('studentModal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Student</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Book Form -->
+    <div id="bookModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="bookModalTitle">Add Book to Inventory</h3>
+                <button class="modal-close" onclick="closeModal('bookModal')">&times;</button>
+            </div>
+            <form id="bookForm">
+                <input type="hidden" id="bookFormMode" value="add">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="bookSerial">Book Serial Number / ISBN *</label>
+                        <input type="text" id="bookSerial" class="form-control" required placeholder="e.g. BK-1234">
+                    </div>
+                    <div class="form-group">
+                        <label for="bookTitle">Book Title *</label>
+                        <input type="text" id="bookTitle" class="form-control" required placeholder="e.g. Advanced Operating Systems">
+                    </div>
+                    <div class="form-group">
+                        <label for="bookAuthor">Author Name *</label>
+                        <input type="text" id="bookAuthor" class="form-control" required placeholder="e.g. Andrew S. Tanenbaum">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bookDept">Department / Subject *</label>
+                            <select id="bookDept" class="form-control" required>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Data Science">Data Science</option>
+                                <option value="Artificial Intelligence">Artificial Intelligence</option>
+                                <option value="Mechanical Eng.">Mechanical Eng.</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Information Technology">Information Technology</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="bookQty">Total Quantity *</label>
+                            <input type="number" id="bookQty" class="form-control" required min="1" value="1">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('bookModal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Book</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Borrow Form -->
+    <div id="borrowModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Issue Book & Manage Permissions</h3>
+                <button class="modal-close" onclick="closeModal('borrowModal')">&times;</button>
+            </div>
+            <form id="borrowForm">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="borrowStudent">Select Student *</label>
+                        <select id="borrowStudent" class="form-control" required>
+                            <!-- Options loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="borrowBook">Select Book *</label>
+                        <select id="borrowBook" class="form-control" required>
+                            <!-- Options loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="borrowDuration">Time Duration (Days) *</label>
+                            <select id="borrowDuration" class="form-control" required>
+                                <option value="7">7 Days (Short Term)</option>
+                                <option value="14" selected>14 Days (Standard)</option>
+                                <option value="30">30 Days (Extended)</option>
+                                <option value="90">90 Days (Research/PhD Semester)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="borrowApproval">Permission Approval *</label>
+                            <select id="borrowApproval" class="form-control" required>
+                                <option value="Pending">Pending Approval</option>
+                                <option value="Approved" selected>Approved</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('borrowModal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Issue Book</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Certificate Slip Preview -->
+    <div id="certificateModal" class="modal-overlay">
+        <div class="modal" style="max-width: 530px;">
+            <div class="modal-header">
+                <h3>No Dues Library Certificate</h3>
+                <button class="modal-close" onclick="closeModal('certificateModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="certificateModalBody">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+    <script>
+        function clearLocalStorageData() {
+            if (confirm('Are you sure you want to reset all library data to default mock records?')) {
+                localStorage.removeItem('vu_students');
+                localStorage.removeItem('vu_books');
+                localStorage.removeItem('vu_borrowings');
+                localStorage.removeItem('vu_clearances');
+                initAppState();
+                updateDashboardStats();
+                renderStudents();
+                renderBooks();
+                renderBorrowings();
+                renderClearanceList();
+                executeSearch();
+                showToast('Database reset to initial states successfully.', 'info');
+            }
+        }
+
+        const originalRenderBorrowings = renderBorrowings;
+        renderBorrowings = function(borrowingsToRender = state.borrowings) {
+            originalRenderBorrowings(borrowingsToRender);
+            
+            const tbodyFull = document.getElementById('borrowingsTableBodyFull');
+            if (tbodyFull) {
+                tbodyFull.innerHTML = '';
+                if (borrowingsToRender.length === 0) {
+                    tbodyFull.innerHTML = `
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="fas fa-exchange-alt"></i>
+                                    <h4>No Transactions Logged</h4>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                borrowingsToRender.forEach(b => {
+                    const student = state.students.find(s => s.id === b.studentId) || { name: 'Unknown Student', dept: 'N/A' };
+                    const book = state.books.find(bk => bk.serial === b.bookSerial) || { title: 'Unknown Book Serial', serial: b.bookSerial };
+                    const hodName = getHODForDept(student.dept);
+                    
+                    const issue = new Date(b.issueDate);
+                    const due = new Date(issue);
+                    due.setDate(issue.getDate() + parseInt(b.durationDays));
+                    const isOverdue = new Date() > due && b.status === 'Borrowed';
+                    
+                    let approvalBadge = `<span class="badge badge-${b.approval.toLowerCase().replace(/ /g, '-')}">${b.approval}</span>`;
+                    if (b.approval === 'Forwarded to HOD') {
+                        approvalBadge = `<span class="badge badge-forwarded" title="Forwarded to ${hodName}">Fwd: HOD</span>`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${b.id}</strong></td>
+                        <td>
+                            <div>${student.name}</div>
+                            <small style="color:var(--text-muted); font-size:0.75rem;">ID: ${b.studentId} | Dept: ${student.dept}</small>
+                        </td>
+                        <td>
+                            <div>${book.title}</div>
+                            <small style="color:var(--text-muted); font-size:0.75rem;">Serial: ${b.bookSerial}</small>
+                        </td>
+                        <td>${b.issueDate}</td>
+                        <td>${b.durationDays} Days</td>
+                        <td>${approvalBadge}</td>
+                        <td>
+                            <span class="badge ${b.status === 'Returned' ? 'badge-returned' : 'badge-borrowed'}">
+                                ${b.status} ${isOverdue ? '- OVERDUE' : ''}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="actions-cell">
+                                ${b.status === 'Borrowed' ? `
+                                    <button class="btn-table-action" onclick="returnBook('${b.id}')" title="Mark as Returned" style="color:var(--color-success);"><i class="fas fa-check-double"></i></button>
+                                ` : ''}
+                                
+                                ${b.approval === 'Pending' ? `
+                                    <button class="btn-table-action forward" onclick="forwardIssueToHOD('${b.id}')" title="Forward to HOD" style="color:#c084fc;"><i class="fas fa-paper-plane"></i></button>
+                                    <button class="btn-table-action" onclick="approveIssue('${b.id}', 'Approved')" title="Approve Directly" style="color:var(--color-success);"><i class="fas fa-thumbs-up"></i></button>
+                                ` : ''}
+
+                                ${b.approval === 'Forwarded to HOD' ? `
+                                    <button class="btn-table-action" onclick="approveIssue('${b.id}', 'Approved')" title="HOD Approved" style="color:var(--color-success);"><i class="fas fa-user-check"></i></button>
+                                    <button class="btn-table-action" onclick="approveIssue('${b.id}', 'Rejected')" title="HOD Rejected" style="color:var(--color-danger);"><i class="fas fa-user-times"></i></button>
+                                ` : ''}
+                                
+                                <button class="btn-table-action delete" onclick="deleteBorrowing('${b.id}')" title="Delete Log"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    `;
+                    tbodyFull.appendChild(tr);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
