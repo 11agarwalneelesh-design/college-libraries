@@ -581,20 +581,19 @@
     <!-- Application Script -->
     <script src="app.js"></script>
     <script>
-        function clearLocalStorageData() {
+        async function clearLocalStorageData() {
             if (confirm('Are you sure you want to reset all library data to default mock records?')) {
-                localStorage.removeItem('vu_students');
-                localStorage.removeItem('vu_books');
-                localStorage.removeItem('vu_borrowings');
-                localStorage.removeItem('vu_clearances');
-                initAppState();
-                updateDashboardStats();
-                renderStudents();
-                renderBooks();
-                renderBorrowings();
-                renderClearanceList();
-                executeSearch();
-                showToast('Database reset to initial states successfully.', 'info');
+                try {
+                    const res = await fetch('/api/reset', { method: 'POST' });
+                    if (res.ok) {
+                        showToast('Database reset and re-seeded successfully.', 'success');
+                        syncStateWithServer();
+                    } else {
+                        showToast('Failed to reset database.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Server connection error.', 'error');
+                }
             }
         }
 

@@ -1,4 +1,4 @@
-// Executive Application State & Logic for Vikrant University Library Management Portal
+// Full-Stack API Integration Logic for Vikrant University Library Portal
 
 // Department HOD Mappings
 const DEPT_HOD_MAP = {
@@ -14,62 +14,8 @@ function getHODForDept(dept) {
     return DEPT_HOD_MAP[dept] || 'Dr. Devendra Vyas (Dean Academics)';
 }
 
-// Initial Mock Databases
-const DEFAULT_STUDENTS = [
-    { id: 'S101', name: 'Aarav Sharma', roll: 'VU/2026/UG/042', course: 'UG', class: 'B.Tech 3rd Year', dept: 'Computer Science', college: 'Vikrant University' },
-    { id: 'S102', name: 'Ishita Verma', roll: 'VU/2026/PG/018', course: 'PG', class: 'M.Tech 1st Year', dept: 'Data Science', college: 'Vikrant University' },
-    { id: 'S103', name: 'Kabir Mehta', roll: 'VU/2026/PHD/005', course: 'PhD', class: 'Research Scholar', dept: 'Artificial Intelligence', college: 'Vikrant University' },
-    { id: 'S104', name: 'Riya Gupta', roll: 'VU/2026/DIP/089', course: 'Diploma', class: 'Diploma 2nd Year', dept: 'Mechanical Eng.', college: 'Vikrant University' },
-    { id: 'S105', name: 'Devansh Singh', roll: 'VU/2026/UG/105', course: 'UG', class: 'B.Sc 2nd Year', dept: 'Physics', college: 'Vikrant University' }
-];
-
-const DEFAULT_BOOKS = [
-    { serial: 'BK-9021', title: 'Introduction to Algorithms', author: 'Thomas H. Cormen', dept: 'Computer Science', qty: 5 },
-    { serial: 'BK-4589', title: 'Deep Learning', author: 'Ian Goodfellow', dept: 'Artificial Intelligence', qty: 3 },
-    { serial: 'BK-1102', title: 'Quantum Mechanics Concepts', author: 'Nouredine Zettili', dept: 'Physics', qty: 2 },
-    { serial: 'BK-7845', title: 'Engineering Thermodynamics', author: 'P.K. Nag', dept: 'Mechanical Eng.', qty: 4 },
-    { serial: 'BK-3391', title: 'Data Structures and Algorithms in Java', author: 'Robert Lafore', dept: 'Computer Science', qty: 6 }
-];
-
-const DEFAULT_BORROWINGS = [
-    {
-        id: 'TX-1001',
-        studentId: 'S101',
-        bookSerial: 'BK-9021',
-        issueDate: '2026-06-20',
-        durationDays: 14,
-        approval: 'Approved',
-        status: 'Borrowed'
-    },
-    {
-        id: 'TX-1002',
-        studentId: 'S102',
-        bookSerial: 'BK-4589',
-        issueDate: '2026-07-01',
-        durationDays: 7,
-        approval: 'Pending',
-        status: 'Borrowed'
-    },
-    {
-        id: 'TX-1003',
-        studentId: 'S103',
-        bookSerial: 'BK-1102',
-        issueDate: '2026-06-15',
-        durationDays: 30,
-        approval: 'Approved',
-        status: 'Returned'
-    }
-];
-
-const DEFAULT_ADMIN = {
-    username: 'admin',
-    password: 'adminpassword',
-    name: 'Administrator'
-};
-
-// App State
+// App State (Populated dynamically from Express server)
 let state = {
-    admins: [],
     activeSession: null,
     students: [],
     books: [],
@@ -79,105 +25,15 @@ let state = {
 
 // Initialize State
 function initAppState() {
-    const localAdmins = localStorage.getItem('vu_admins');
     const localSession = localStorage.getItem('vu_active_session');
-    const localStudents = localStorage.getItem('vu_students');
-    const localBooks = localStorage.getItem('vu_books');
-    const localBorrowings = localStorage.getItem('vu_borrowings');
-    const localClearances = localStorage.getItem('vu_clearances');
-
-    // Admins array initialization
-    if (localAdmins) {
-        state.admins = JSON.parse(localAdmins);
-    } else {
-        state.admins = [DEFAULT_ADMIN];
-        localStorage.setItem('vu_admins', JSON.stringify(state.admins));
-    }
-
-    // Session initialization
+    
     if (localSession) {
         state.activeSession = JSON.parse(localSession);
     } else {
         state.activeSession = null;
     }
-
-    if (localStudents && localBooks && localBorrowings) {
-        state.students = JSON.parse(localStudents);
-        state.books = JSON.parse(localBooks);
-        state.borrowings = JSON.parse(localBorrowings);
-        state.clearanceRequests = localClearances ? JSON.parse(localClearances) : [];
-    } else {
-        state.students = [...DEFAULT_STUDENTS];
-        state.books = [...DEFAULT_BOOKS];
-        state.borrowings = [...DEFAULT_BORROWINGS];
-        state.clearanceRequests = state.students.map(s => generateClearanceObject(s.id));
-        saveStateToLocalStorage();
-    }
     
-    state.students.forEach(s => {
-        if (!s.hod) {
-            s.hod = getHODForDept(s.dept);
-        }
-    });
-
     checkAuthSession();
-}
-
-function saveStateToLocalStorage() {
-    localStorage.setItem('vu_students', JSON.stringify(state.students));
-    localStorage.setItem('vu_books', JSON.stringify(state.books));
-    localStorage.setItem('vu_borrowings', JSON.stringify(state.borrowings));
-    localStorage.setItem('vu_clearances', JSON.stringify(state.clearanceRequests));
-    localStorage.setItem('vu_admins', JSON.stringify(state.admins));
-}
-
-// Generate clearance objects
-function generateClearanceObject(studentId) {
-    const student = state.students.find(s => s.id === studentId);
-    if (!student) return null;
-    
-    const activeIssues = state.borrowings.filter(b => b.studentId === studentId && b.status === 'Borrowed');
-    const isBlocked = activeIssues.length > 0;
-    
-    return {
-        studentId: studentId,
-        activeBooksCount: activeIssues.length,
-        hasOverdue: activeIssues.some(b => {
-            const due = new Date(b.issueDate);
-            due.setDate(due.getDate() + parseInt(b.durationDays));
-            return new Date() > due;
-        }),
-        hodStatus: 'Pending Clearance Request',
-        status: isBlocked ? 'Blocked' : 'Pending Request',
-        remarks: isBlocked ? 'Active borrowed items in possession' : 'No outstanding library dues'
-    };
-}
-
-function updateAllClearanceStatuses() {
-    state.students.forEach(student => {
-        const existingIdx = state.clearanceRequests.findIndex(c => c.studentId === student.id);
-        const refreshedClearance = generateClearanceObject(student.id);
-        
-        if (existingIdx !== -1) {
-            const currentRequest = state.clearanceRequests[existingIdx];
-            if (refreshedClearance.status === 'Blocked') {
-                currentRequest.status = 'Blocked';
-                currentRequest.activeBooksCount = refreshedClearance.activeBooksCount;
-                currentRequest.hasOverdue = refreshedClearance.hasOverdue;
-                currentRequest.remarks = 'Outstanding books: ' + refreshedClearance.activeBooksCount;
-            } else {
-                if (currentRequest.status === 'Blocked') {
-                    currentRequest.status = 'Pending Request';
-                    currentRequest.remarks = 'No outstanding library dues';
-                    currentRequest.activeBooksCount = 0;
-                    currentRequest.hasOverdue = false;
-                }
-            }
-        } else {
-            state.clearanceRequests.push(refreshedClearance);
-        }
-    });
-    saveStateToLocalStorage();
 }
 
 // Dialog helpers
@@ -216,29 +72,51 @@ function showToast(message, type = 'info') {
     }, 4000);
 }
 
-// Auth Logic
+// Sync local state variables with backend server API
+async function syncStateWithServer() {
+    if (!state.activeSession) return;
+    try {
+        const [students, books, borrowings, clearances] = await Promise.all([
+            fetch('/api/students').then(r => r.json()),
+            fetch('/api/books').then(r => r.json()),
+            fetch('/api/borrowings').then(r => r.json()),
+            fetch('/api/clearances').then(r => r.json())
+        ]);
+        
+        state.students = students;
+        state.books = books;
+        state.borrowings = borrowings;
+        state.clearanceRequests = clearances;
+        
+        updateDashboardStats();
+        renderStudents();
+        renderBooks();
+        renderBorrowings();
+        renderClearanceList();
+        executeSearch();
+    } catch (err) {
+        console.error('Error synchronizing database state:', err);
+        showToast('Database server connection error.', 'error');
+    }
+}
+
+// Auth State Toggles
 function checkAuthSession() {
     const authWrapper = document.getElementById('authContainer');
     const appWrapper = document.getElementById('appContainer');
     
     if (state.activeSession) {
-        // Authenticated
         if (authWrapper) authWrapper.style.display = 'none';
         if (appWrapper) appWrapper.style.display = 'flex';
         
-        // Update user profile fields in UI
         const nameNode = document.getElementById('activeAdminName');
         const avatarNode = document.getElementById('activeAdminAvatar');
         
         if (nameNode) nameNode.innerText = state.activeSession.name;
         if (avatarNode) avatarNode.innerText = state.activeSession.name.charAt(0).toUpperCase();
         
-        updateDashboardStats();
-        renderStudents();
-        renderBooks();
-        renderBorrowings();
+        syncStateWithServer();
     } else {
-        // Unauthenticated
         if (authWrapper) authWrapper.style.display = 'flex';
         if (appWrapper) appWrapper.style.display = 'none';
         showSignInView();
@@ -259,49 +137,57 @@ function showSignUpView() {
     if (signupForm) signupForm.style.display = 'block';
 }
 
-function handleSignIn(event) {
+async function handleSignIn(event) {
     event.preventDefault();
-    const userVal = document.getElementById('signinUser').value.trim().toLowerCase();
-    const passVal = document.getElementById('signinPass').value.trim();
+    const username = document.getElementById('signinUser').value.trim();
+    const password = document.getElementById('signinPass').value.trim();
     
-    const adminAccount = state.admins.find(a => a.username === userVal && a.password === passVal);
-    
-    if (adminAccount) {
-        state.activeSession = {
-            username: adminAccount.username,
-            name: adminAccount.name
-        };
-        localStorage.setItem('vu_active_session', JSON.stringify(state.activeSession));
-        showToast(`Logged in successfully as ${adminAccount.name}!`, 'success');
-        checkAuthSession();
-    } else {
-        showToast('Invalid administrator username or password!', 'error');
+    try {
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        
+        if (res.ok) {
+            const data = await res.json();
+            state.activeSession = data;
+            localStorage.setItem('vu_active_session', JSON.stringify(state.activeSession));
+            showToast(`Logged in successfully as ${data.name}!`, 'success');
+            checkAuthSession();
+        } else {
+            const data = await res.json();
+            showToast(data.error || 'Invalid administrator username or password!', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
     }
 }
 
-function handleSignUp(event) {
+async function handleSignUp(event) {
     event.preventDefault();
-    const nameVal = document.getElementById('signupName').value.trim();
-    const userVal = document.getElementById('signupUser').value.trim().toLowerCase();
-    const passVal = document.getElementById('signupPass').value.trim();
+    const name = document.getElementById('signupName').value.trim();
+    const username = document.getElementById('signupUser').value.trim();
+    const password = document.getElementById('signupPass').value.trim();
     
-    if (state.admins.some(a => a.username === userVal)) {
-        showToast('Username already registered!', 'error');
-        return;
+    try {
+        const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, name })
+        });
+        
+        if (res.ok) {
+            showToast('Administrator registered successfully! You can sign in now.', 'success');
+            showSignInView();
+            document.getElementById('signupForm').reset();
+        } else {
+            const data = await res.json();
+            showToast(data.error || 'Username already registered!', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
     }
-    
-    const newAdmin = {
-        username: userVal,
-        password: passVal,
-        name: nameVal
-    };
-    
-    state.admins.push(newAdmin);
-    saveStateToLocalStorage();
-    showToast('Administrator registered successfully! You can sign in now.', 'success');
-    showSignInView();
-    // Clear registration fields
-    document.getElementById('signupForm').reset();
 }
 
 function handleLogout() {
@@ -494,7 +380,6 @@ function renderClearanceList() {
     if (!tbody) return;
     
     tbody.innerHTML = '';
-    updateAllClearanceStatuses();
     
     state.clearanceRequests.forEach(c => {
         const student = state.students.find(s => s.id === c.studentId);
@@ -577,8 +462,8 @@ function populateBookSelects() {
     });
 }
 
-// Student forms
-function handleStudentSubmit(event) {
+// Student Form CRUD
+async function handleStudentSubmit(event) {
     event.preventDefault();
     const idInput = document.getElementById('studentId').value.trim();
     const mode = document.getElementById('studentFormMode').value;
@@ -595,27 +480,34 @@ function handleStudentSubmit(event) {
         college: 'Vikrant University'
     };
     
-    if (mode === 'add') {
-        if (state.students.some(s => s.id === studentData.id)) {
-            showToast('Student ID already exists!', 'error');
-            return;
+    try {
+        let res;
+        if (mode === 'add') {
+            res = await fetch('/api/students', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(studentData)
+            });
+            if (res.ok) showToast('Student registered successfully!', 'success');
+        } else {
+            res = await fetch(`/api/students/${studentData.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(studentData)
+            });
+            if (res.ok) showToast('Student details updated successfully!', 'success');
         }
-        state.students.push(studentData);
-        state.clearanceRequests.push(generateClearanceObject(studentData.id));
-        showToast('Student registered successfully!', 'success');
-    } else {
-        const index = state.students.findIndex(s => s.id === studentData.id);
-        if (index !== -1) {
-            state.students[index] = studentData;
-            showToast('Student updated successfully!', 'success');
+        
+        if (!res.ok) {
+            const err = await res.json();
+            showToast(err.error || 'Operation failed.', 'error');
+        } else {
+            closeModal('studentModal');
+            syncStateWithServer();
         }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
     }
-    
-    saveStateToLocalStorage();
-    renderStudents();
-    updateAllClearanceStatuses();
-    updateDashboardStats();
-    closeModal('studentModal');
 }
 
 function editStudent(id) {
@@ -637,15 +529,19 @@ function editStudent(id) {
     openModal('studentModal');
 }
 
-function deleteStudent(id) {
+async function deleteStudent(id) {
     if (confirm('Delete this student profile? Outstanding clearance slips will also be deleted.')) {
-        state.students = state.students.filter(s => s.id !== id);
-        state.clearanceRequests = state.clearanceRequests.filter(c => c.studentId !== id);
-        saveStateToLocalStorage();
-        renderStudents();
-        renderClearanceList();
-        updateDashboardStats();
-        showToast('Student profile deleted.', 'info');
+        try {
+            const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Student profile deleted.', 'info');
+                syncStateWithServer();
+            } else {
+                showToast('Failed to delete student.', 'error');
+            }
+        } catch (err) {
+            showToast('Server connection failed.', 'error');
+        }
     }
 }
 
@@ -665,8 +561,8 @@ function updateHODPreview() {
     document.getElementById('studentHODPreview').value = hod;
 }
 
-// Book Forms
-function handleBookSubmit(event) {
+// Book Form CRUD
+async function handleBookSubmit(event) {
     event.preventDefault();
     const serialInput = document.getElementById('bookSerial').value.trim().toUpperCase();
     const mode = document.getElementById('bookFormMode').value;
@@ -679,25 +575,34 @@ function handleBookSubmit(event) {
         qty: parseInt(document.getElementById('bookQty').value) || 1
     };
     
-    if (mode === 'add') {
-        if (state.books.some(b => b.serial === bookData.serial)) {
-            showToast('Book Serial Number already exists!', 'error');
-            return;
+    try {
+        let res;
+        if (mode === 'add') {
+            res = await fetch('/api/books', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bookData)
+            });
+            if (res.ok) showToast('Book added to inventory!', 'success');
+        } else {
+            res = await fetch(`/api/books/${bookData.serial}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bookData)
+            });
+            if (res.ok) showToast('Book details updated successfully!', 'success');
         }
-        state.books.push(bookData);
-        showToast('Book added to inventory!', 'success');
-    } else {
-        const index = state.books.findIndex(b => b.serial === bookData.serial);
-        if (index !== -1) {
-            state.books[index] = bookData;
-            showToast('Book details updated!', 'success');
+        
+        if (!res.ok) {
+            const err = await res.json();
+            showToast(err.error || 'Operation failed.', 'error');
+        } else {
+            closeModal('bookModal');
+            syncStateWithServer();
         }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
     }
-    
-    saveStateToLocalStorage();
-    renderBooks();
-    updateDashboardStats();
-    closeModal('bookModal');
 }
 
 function editBook(serial) {
@@ -717,18 +622,24 @@ function editBook(serial) {
     openModal('bookModal');
 }
 
-function deleteBook(serial) {
+async function deleteBook(serial) {
     if (confirm('Delete this book from catalog?')) {
-        state.books = state.books.filter(b => b.serial !== serial);
-        saveStateToLocalStorage();
-        renderBooks();
-        updateDashboardStats();
-        showToast('Book deleted.', 'info');
+        try {
+            const res = await fetch(`/api/books/${serial}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Book deleted.', 'info');
+                syncStateWithServer();
+            } else {
+                showToast('Failed to delete book.', 'error');
+            }
+        } catch (err) {
+            showToast('Server connection failed.', 'error');
+        }
     }
 }
 
-// Issue / Returns
-function handleBorrowSubmit(event) {
+// Issue / Returns CRUD
+async function handleBorrowSubmit(event) {
     event.preventDefault();
     const studentId = document.getElementById('borrowStudent').value;
     const bookSerial = document.getElementById('borrowBook').value;
@@ -745,107 +656,135 @@ function handleBorrowSubmit(event) {
         status: 'Borrowed'
     };
     
-    state.borrowings.push(newTx);
-    saveStateToLocalStorage();
-    
-    updateAllClearanceStatuses();
-    renderBorrowings();
-    updateDashboardStats();
-    closeModal('borrowModal');
-    showToast('Book issued successfully!', 'success');
-}
-
-function returnBook(id) {
-    const tx = state.borrowings.find(b => b.id === id);
-    if (!tx) return;
-    tx.status = 'Returned';
-    
-    saveStateToLocalStorage();
-    updateAllClearanceStatuses();
-    renderBorrowings();
-    renderClearanceList();
-    updateDashboardStats();
-    showToast('Book marked as returned.', 'success');
-}
-
-function approveIssue(id, status) {
-    const tx = state.borrowings.find(b => b.id === id);
-    if (!tx) return;
-    tx.approval = status;
-    saveStateToLocalStorage();
-    renderBorrowings();
-    updateDashboardStats();
-    showToast(`Issue ${status.toLowerCase()}!`, 'success');
-}
-
-function forwardIssueToHOD(id) {
-    const tx = state.borrowings.find(b => b.id === id);
-    if (!tx) return;
-    
-    const student = state.students.find(s => s.id === tx.studentId);
-    const hodName = getHODForDept(student ? student.dept : '');
-    
-    tx.approval = 'Forwarded to HOD';
-    saveStateToLocalStorage();
-    renderBorrowings();
-    updateDashboardStats();
-    showToast(`Permission request forwarded to HOD: ${hodName}`, 'info');
-}
-
-function deleteBorrowing(id) {
-    if (confirm('Delete this transaction log?')) {
-        state.borrowings = state.borrowings.filter(b => b.id !== id);
-        saveStateToLocalStorage();
-        updateAllClearanceStatuses();
-        renderBorrowings();
-        renderClearanceList();
-        updateDashboardStats();
-        showToast('Transaction log deleted.', 'info');
+    try {
+        const res = await fetch('/api/borrowings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newTx)
+        });
+        
+        if (res.ok) {
+            showToast('Book issued successfully!', 'success');
+            closeModal('borrowModal');
+            syncStateWithServer();
+        } else {
+            showToast('Failed to issue book.', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
     }
 }
 
-// Clearances
-function forwardClearanceToHOD(studentId) {
+async function returnBook(id) {
+    try {
+        const res = await fetch(`/api/borrowings/${id}/return`, { method: 'POST' });
+        if (res.ok) {
+            showToast('Book marked as returned.', 'success');
+            syncStateWithServer();
+        } else {
+            showToast('Failed to return book.', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
+    }
+}
+
+async function approveIssue(id, status) {
+    try {
+        const res = await fetch(`/api/borrowings/${id}/approve`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+            showToast(`Issue ${status.toLowerCase()}!`, 'success');
+            syncStateWithServer();
+        } else {
+            showToast('Failed to approve transaction.', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
+    }
+}
+
+async function forwardIssueToHOD(id) {
+    try {
+        const res = await fetch(`/api/borrowings/${id}/forward`, { method: 'POST' });
+        if (res.ok) {
+            const tx = state.borrowings.find(b => b.id === id);
+            const student = state.students.find(s => s.id === (tx ? tx.studentId : ''));
+            const hodName = getHODForDept(student ? student.dept : '');
+            
+            showToast(`Permission request forwarded to HOD: ${hodName}`, 'info');
+            syncStateWithServer();
+        } else {
+            showToast('Failed to forward request.', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
+    }
+}
+
+async function deleteBorrowing(id) {
+    if (confirm('Delete this transaction log?')) {
+        try {
+            const res = await fetch(`/api/borrowings/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Transaction log deleted.', 'info');
+                syncStateWithServer();
+            } else {
+                showToast('Failed to delete transaction log.', 'error');
+            }
+        } catch (err) {
+            showToast('Server connection failed.', 'error');
+        }
+    }
+}
+
+// Clearance Actions (Exam Time No Dues)
+async function forwardClearanceToHOD(studentId) {
     const clearance = state.clearanceRequests.find(c => c.studentId === studentId);
     if (!clearance) return;
-    
-    const student = state.students.find(s => s.id === studentId);
-    if (!student) return;
     
     if (clearance.status === 'Blocked') {
         showToast('Cannot request clearance. Outstanding items must be returned first.', 'error');
         return;
     }
     
-    clearance.hodStatus = 'Forwarded to HOD';
-    clearance.status = 'In Progress';
-    clearance.remarks = 'Awaiting clearance signature from ' + getHODForDept(student.dept);
-    
-    saveStateToLocalStorage();
-    renderClearanceList();
-    updateDashboardStats();
-    showToast(`No Dues request forwarded to HOD: ${getHODForDept(student.dept)}`, 'info');
+    try {
+        const res = await fetch(`/api/clearances/${studentId}/forward`, { method: 'POST' });
+        if (res.ok) {
+            const student = state.students.find(s => s.id === studentId);
+            showToast(`No Dues request forwarded to HOD: ${getHODForDept(student ? student.dept : '')}`, 'info');
+            syncStateWithServer();
+        } else {
+            showToast('Failed to forward clearance.', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
+    }
 }
 
-function approveClearance(studentId, hodAction) {
-    const clearance = state.clearanceRequests.find(c => c.studentId === studentId);
-    if (!clearance) return;
-    
-    clearance.hodStatus = hodAction;
-    
-    if (hodAction === 'Cleared by HOD') {
-        clearance.status = 'Cleared';
-        clearance.remarks = 'No Dues approved. All books returned and cleared.';
-        showToast('Student cleared by Department HOD!', 'success');
-    } else {
-        clearance.status = 'Blocked';
-        clearance.remarks = 'Clearance rejected by Department HOD.';
-        showToast('Clearance request rejected by HOD.', 'error');
+async function approveClearance(studentId, hodAction) {
+    try {
+        const res = await fetch(`/api/clearances/${studentId}/approve`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: hodAction })
+        });
+        if (res.ok) {
+            if (hodAction === 'Cleared by HOD') {
+                showToast('Student cleared by Department HOD!', 'success');
+            } else {
+                showToast('Clearance request rejected by HOD.', 'error');
+            }
+            syncStateWithServer();
+        } else {
+            showToast('Failed to approve clearance.', 'error');
+        }
+    } catch (err) {
+        showToast('Server connection failed.', 'error');
     }
-    
-    saveStateToLocalStorage();
-    renderClearanceList();
-    updateDashboardStats();
 }
 
 function printClearanceCertificate(studentId) {
